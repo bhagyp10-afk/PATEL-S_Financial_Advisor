@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PATEL'S Intelligent Expense & Financial Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --primary:#6366f1;--primary-dark:#4f46e5;--secondary:#06b6d4;--success:#10b981;
+  --danger:#ef4444;--warning:#f59e0b;--purple:#8b5cf6;--pink:#ec4899;
+  --bg-dark:#0f1117;--bg-darker:#0a0c12;--card-dark:rgba(30,33,48,0.6);
+  --bg-light:#f1f4fb;--card-light:rgba(255,255,255,0.7);
+  --text-dark:#e8eaf6;--text-light:#1a1d2e;--text-muted:#9ca3af;
+  --border-dark:rgba(255,255,255,0.08);--border-light:rgba(0,0,0,0.06);
+  --radius:18px;--shadow:0 8px 32px rgba(0,0,0,0.18);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Poppins',sans-serif;
+  background:var(--bg-dark);
+  color:var(--text-dark);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s,color .4s;
+}
+body.light{background:var(--bg-light);color:var(--text-light);}
+
+/* Animated gradient background */
+.bg-anim{
+  position:fixed;inset:0;z-index:-2;
+  background:linear-gradient(125deg,#0f1117,#1a1c3a,#0f1117,#2a1b3d,#0f1117);
+  background-size:400% 400%;
+  animation:gradientShift 20s ease infinite;
+}
+body.light .bg-anim{
+  background:linear-gradient(125deg,#eef2ff,#e0f2fe,#fdf4ff,#f0fdfa,#eef2ff);
+  background-size:400% 400%;
+}
+@keyframes gradientShift{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+.floaters{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;}
+.floater{
+  position:absolute;border-radius:50%;
+  filter:blur(60px);opacity:.35;
+  animation:floatMove 18s ease-in-out infinite;
+}
+.floater:nth-child(1){width:300px;height:300px;background:var(--primary);top:10%;left:5%;animation-duration:22s;}
+.floater:nth-child(2){width:250px;height:250px;background:var(--pink);top:60%;left:70%;animation-duration:26s;animation-delay:-5s;}
+.floater:nth-child(3){width:200px;height:200px;background:var(--secondary);top:80%;left:20%;animation-duration:19s;animation-delay:-10s;}
+.floater:nth-child(4){width:180px;height:180px;background:var(--purple);top:20%;left:80%;animation-duration:24s;animation-delay:-3s;}
+@keyframes floatMove{
+  0%,100%{transform:translate(0,0) scale(1);}
+  33%{transform:translate(40px,-40px) scale(1.1);}
+  66%{transform:translate(-30px,30px) scale(0.95);}
+}
+
+/* Loading Screen */
+#loadingScreen{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg-darker);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  transition:opacity .6s, visibility .6s;
+}
+#loadingScreen.hide{opacity:0;visibility:hidden;}
+.loader-logo{
+  font-size:3rem;font-weight:900;
+  background:linear-gradient(135deg,var(--primary),var(--secondary),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  background-size:200% auto;animation:shine 3s linear infinite;
+  margin-bottom:20px;
+}
+@keyframes shine{to{background-position:200% center;}}
+.loader-bar{width:240px;height:6px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden;}
+.loader-bar-fill{
+  height:100%;width:0%;border-radius:10px;
+  background:linear-gradient(90deg,var(--primary),var(--secondary));
+  animation:loadFill 1.8s ease forwards;
+}
+@keyframes loadFill{to{width:100%;}}
+.loader-text{margin-top:14px;color:var(--text-muted);font-size:.9rem;letter-spacing:1px;}
+
+/* Glass card */
+.glass{
+  background:var(--card-dark);
+  border:1px solid var(--border-dark);
+  border-radius:var(--radius);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:var(--shadow);
+  transition:background .4s,border-color .4s,transform .25s,box-shadow .25s;
+}
+body.light .glass{background:var(--card-light);border:1px solid var(--border-light);}
+.glass:hover{transform:translateY(-3px);box-shadow:0 14px 38px rgba(0,0,0,.25);}
+
+/* Layout */
+.app{display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{
+  width:260px;flex-shrink:0;
+  background:var(--card-dark);
+  border-right:1px solid var(--border-dark);
+  backdrop-filter:blur(18px);
+  display:flex;flex-direction:column;
+  padding:24px 18px;position:fixed;top:0;left:0;bottom:0;
+  z-index:100;transition:transform .35s, background .4s, left .35s;
+}
+body.light .sidebar{background:var(--card-light);border-right:1px solid var(--border-light);}
+.sidebar .logo{
+  display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;
+  padding:6px 10px 22px;
+}
+.sidebar .logo i{
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;color:#fff;flex-shrink:0;
+  box-shadow:0 6px 18px rgba(99,102,241,.4);
+}
+.sidebar .logo span{line-height:1.2;}
+.sidebar .logo small{display:block;font-size:.65rem;color:var(--text-muted);font-weight:500;letter-spacing:1px;}
+
+.nav-item{
+  display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;
+  cursor:pointer;color:var(--text-muted);font-weight:500;font-size:.94rem;
+  margin-bottom:4px;transition:.25s;position:relative;
+}
+.nav-item i{width:20px;text-align:center;}
+.nav-item:hover{background:rgba(99,102,241,.12);color:var(--primary);transform:translateX(4px);}
+.nav-item.active{
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35);
+}
+.nav-divider{height:1px;background:var(--border-dark);margin:14px 4px;}
+body.light .nav-divider{background:var(--border-light);}
+
+.sidebar-footer{margin-top:auto;padding:14px;text-align:center;font-size:.75rem;color:var(--text-muted);}
+.sidebar-footer b{color:var(--primary);}
+
+/* Main content */
+.main{flex:1;margin-left:260px;padding:24px 30px 60px;transition:margin .35s;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px;
+}
+.topbar h1{font-size:1.6rem;font-weight:800;}
+.topbar .sub{color:var(--text-muted);font-size:.85rem;margin-top:2px;}
+.topbar-actions{display:flex;align-items:center;gap:12px;}
+.icon-btn{
+  width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border:1px solid var(--border-dark);color:var(--text-dark);font-size:1.05rem;
+  transition:.25s;background:transparent;
+}
+body.light .icon-btn{border-color:var(--border-light);color:var(--text-light);}
+.icon-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary);transform:rotate(15deg) scale(1.05);}
+
+.menu-toggle{display:none;}
+
+/* Page sections */
+.page{display:none;animation:fadeIn .5s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* Stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px;}
+.stat-card{padding:22px;position:relative;overflow:hidden;}
+.stat-card::before{
+  content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;
+  background:var(--accent,var(--primary));opacity:.18;filter:blur(10px);
+}
+.stat-card .icon{
+  width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;color:#fff;background:var(--accent,var(--primary));margin-bottom:14px;
+  box-shadow:0 6px 16px rgba(0,0,0,.2);
+}
+.stat-card .label{color:var(--text-muted);font-size:.82rem;font-weight:500;}
+.stat-card .value{font-size:1.7rem;font-weight:800;margin-top:4px;}
+.stat-card .delta{font-size:.78rem;margin-top:6px;font-weight:600;}
+.delta.up{color:var(--success);}
+.delta.down{color:var(--danger);}
+
+/* Progress bar */
+.progress-wrap{height:8px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px;}
+body.light .progress-wrap{background:rgba(0,0,0,.06);}
+.progress-bar{height:100%;border-radius:10px;width:0%;transition:width 1.2s ease;}
+
+/* Charts grid */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;margin-bottom:24px;}
+.chart-card{padding:22px;}
+.chart-card h3{font-size:1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.chart-card h3 i{color:var(--primary);}
+.chart-wrap{position:relative;height:280px;}
+
+/* Buttons */
+.btn{
+  border:none;border-radius:12px;padding:11px 22px;font-weight:600;font-size:.9rem;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;transition:.25s;font-family:inherit;
+}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.35);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(99,102,241,.45);}
+.btn-success{background:linear-gradient(135deg,var(--success),#34d399);color:#fff;box-shadow:0 6px 18px rgba(16,185,129,.3);}
+.btn-success:hover{transform:translateY(-2px);}
+.btn-danger{background:linear-gradient(135deg,var(--danger),#f87171);color:#fff;}
+.btn-danger:hover{transform:translateY(-2px);}
+.btn-outline{background:transparent;border:1px solid var(--border-dark);color:var(--text-dark);}
+body.light .btn-outline{border-color:var(--border-light);color:var(--text-light);}
+.btn-outline:hover{background:var(--primary);color:#fff;border-color:var(--primary);}
+.btn-sm{padding:7px 14px;font-size:.8rem;}
+.btn-block{width:100%;justify-content:center;}
+.btn:disabled{opacity:.6;cursor:not-allowed;}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.field label{font-size:.8rem;font-weight:600;color:var(--text-muted);}
+.field input,.field select,.field textarea{
+  padding:11px 14px;border-radius:12px;border:1px solid var(--border-dark);
+  background:rgba(255,255,255,.04);color:var(--text-dark);font-family:inherit;font-size:.92rem;
+  outline:none;transition:.25s;
+}
+.field select{background:#0f1117;color:#e8eaf6;}
+.field select option{background:#0f1117;color:#e8eaf6;}
+body.light .field input,body.light .field textarea{
+  background:rgba(0,0,0,.03);border-color:var(--border-light);color:var(--text-light);
+}
+body.light .field select,body.light .field select option{
+  background:#0f1117;color:#e8eaf6;border-color:var(--border-light);
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.18);}
+.field textarea{resize:vertical;min-height:80px;}
+
+/* Tables */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--border-dark);}
+body.light th,body.light td{border-bottom:1px solid var(--border-light);}
+th{color:var(--text-muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;}
+tr{transition:.2s;}
+tbody tr:hover{background:rgba(99,102,241,.06);}
+.badge{
+  padding:4px 12px;border-radius:20px;font-size:.74rem;font-weight:600;display:inline-block;
+}
+.row-actions{display:flex;gap:6px;}
+.row-actions button{
+  width:32px;height:32px;border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:.2s;font-size:.85rem;
+}
+.act-edit{background:rgba(99,102,241,.15);color:var(--primary);}
+.act-edit:hover{background:var(--primary);color:#fff;}
+.act-del{background:rgba(239,68,68,.15);color:var(--danger);}
+.act-del:hover{background:var(--danger);color:#fff;}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px;
+}
+.modal-overlay.show{display:flex;animation:fadeIn .3s ease;}
+.modal{
+  width:100%;max-width:480px;padding:28px;max-height:90vh;overflow-y:auto;
+  animation:modalPop .35s ease;
+}
+@keyframes modalPop{from{opacity:0;transform:scale(.92) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal h2{margin-bottom:18px;font-size:1.25rem;display:flex;align-items:center;gap:10px;}
+.modal-close{position:absolute;}
+.modal-actions{display:flex;gap:10px;margin-top:8px;}
+
+/* Toasts */
+#toastContainer{position:fixed;top:20px;right:20px;z-index:2000;display:flex;flex-direction:column;gap:10px;}
+.toast{
+  padding:14px 20px;border-radius:12px;color:#fff;font-weight:600;font-size:.88rem;
+  display:flex;align-items:center;gap:10px;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  animation:toastIn .4s ease, toastOut .4s ease 3.6s forwards;
+}
+.toast.success{background:linear-gradient(135deg,var(--success),#34d399);}
+.toast.error{background:linear-gradient(135deg,var(--danger),#f87171);}
+.toast.info{background:linear-gradient(135deg,var(--primary),var(--secondary));}
+.toast.warning{background:linear-gradient(135deg,var(--warning),#fbbf24);}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px);}to{opacity:1;transform:translateX(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateX(60px);}}
+
+/* Auth pages */
+.auth-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;position:relative;z-index:1;
+}
+.auth-card{width:100%;max-width:420px;padding:40px 36px;text-align:center;}
+.auth-card .logo-big{
+  width:64px;height:64px;border-radius:18px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--primary),var(--pink));font-size:1.7rem;color:#fff;
+  box-shadow:0 10px 30px rgba(99,102,241,.4);animation:floatLogo 3s ease-in-out infinite;
+}
+@keyframes floatLogo{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.auth-card h2{font-size:1.4rem;font-weight:800;margin-bottom:4px;}
+.auth-card p.sub{color:var(--text-muted);font-size:.85rem;margin-bottom:24px;}
+.auth-switch{margin-top:16px;font-size:.85rem;color:var(--text-muted);}
+.auth-switch a{color:var(--primary);font-weight:600;cursor:pointer;text-decoration:none;}
+
+/* AI cards */
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:24px;}
+.ai-card{padding:24px;position:relative;overflow:hidden;}
+.ai-card h4{font-size:.85rem;color:var(--text-muted);font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:.6px;}
+.score-circle{
+  width:110px;height:110px;border-radius:50%;margin:0 auto 10px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.score-circle svg{transform:rotate(-90deg);position:absolute;inset:0;}
+.score-circle .score-val{font-size:1.8rem;font-weight:800;position:relative;z-index:2;}
+.ai-list{list-style:none;padding:0;}
+.ai-list li{
+  padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:8px;
+  font-size:.88rem;display:flex;gap:10px;align-items:flex-start;line-height:1.5;
+}
+body.light .ai-list li{background:rgba(0,0,0,.03);}
+.ai-list li i{color:var(--primary);margin-top:3px;}
+.ai-text{font-size:.9rem;line-height:1.7;white-space:pre-wrap;}
+
+/* Chat */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:420px;padding:0;overflow:hidden;}
+.chat-messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:14px;}
+.msg{max-width:75%;padding:13px 18px;border-radius:16px;font-size:.9rem;line-height:1.6;animation:fadeIn .3s ease;white-space:pre-wrap;}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;border-radius:16px 16px 4px 16px;}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,.06);border-radius:16px 16px 16px 4px;}
+body.light .msg.bot{background:rgba(0,0,0,.04);}
+.chat-input-bar{display:flex;gap:10px;padding:18px;border-top:1px solid var(--border-dark);}
+body.light .chat-input-bar{border-top:1px solid var(--border-light);}
+.chat-input-bar input{flex:1;}
+.typing-dots{display:flex;gap:4px;padding:6px 0;}
+.typing-dots span{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:typingBounce 1.2s infinite;}
+.typing-dots span:nth-child(2){animation-delay:.2s;}
+.typing-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes typingBounce{0%,80%,100%{transform:translateY(0);opacity:.5;}40%{transform:translateY(-6px);opacity:1;}}
+
+.chat-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 12px;}
+.chip{
+  padding:8px 14px;border-radius:20px;border:1px solid var(--border-dark);font-size:.8rem;cursor:pointer;
+  transition:.2s;color:var(--text-muted);
+}
+body.light .chip{border-color:var(--border-light);}
+.chip:hover{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+/* Section header */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+.section-header h2{font-size:1.25rem;font-weight:800;}
+
+/* Profile */
+.profile-header{display:flex;align-items:center;gap:20px;padding:28px;margin-bottom:20px;flex-wrap:wrap;}
+.avatar{
+  width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--pink));
+  display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:#fff;flex-shrink:0;
+}
+.profile-info h2{font-size:1.3rem;font-weight:800;}
+.profile-info p{color:var(--text-muted);font-size:.88rem;margin-top:4px;}
+
+/* Loading spinner inline */
+.spinner{
+  width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;display:inline-block;
+}
+.spinner.dark{border:2.5px solid rgba(99,102,241,.3);border-top-color:var(--primary);}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-muted);}
+.empty-state i{font-size:2.6rem;margin-bottom:14px;opacity:.4;}
+
+.api-key-status{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:12px;font-size:.85rem;font-weight:600;margin-bottom:18px;}
+.api-key-status.ok{background:rgba(16,185,129,.12);color:var(--success);}
+.api-key-status.missing{background:rgba(239,68,68,.12);color:var(--danger);}
+
+/* Responsive */
+@media (max-width:980px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;padding:18px;}
+  .menu-toggle{display:flex;}
+}
+@media (max-width:520px){
+  .auth-card{padding:30px 22px;}
+  .topbar h1{font-size:1.3rem;}
+  .stat-card .value{font-size:1.4rem;}
+}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:rgba(99,102,241,.4);border-radius:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+
+<div class="bg-anim"></div>
+<div class="floaters">
+  <div class="floater"></div><div class="floater"></div><div class="floater"></div><div class="floater"></div>
+</div>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div class="loader-logo"><i class="fa-solid fa-coins"></i> PATEL'S Finance AI</div>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+  <div class="loader-text">Loading your financial dashboard...</div>
+</div>
+
+<div id="toastContainer"></div>
+
+<!-- ============== AUTH PAGES ============== -->
+<div id="authSection" class="auth-wrap" style="display:none;">
+  <div class="glass auth-card">
+    <div class="logo-big"><i class="fa-solid fa-coins"></i></div>
+    <h2 id="authTitle">Welcome Back</h2>
+    <p class="sub" id="authSub">Login to PATEL'S Intelligent Expense & Financial Advisor</p>
+
+    <div id="loginForm">
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••"></div>
+      <button class="btn btn-primary btn-block" onclick="handleLogin()"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+      <p class="auth-switch">Don't have an account? <a onclick="toggleAuth('register')">Register</a></p>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <div class="field"><label>Full Name</label><input type="text" id="regName" placeholder="John Doe"></div>
+      <div class="field"><label>Email</label><input type="email" id="regEmail" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="regPassword" placeholder="Minimum 6 characters"></div>
+      <button class="btn btn-primary btn-block" onclick="handleRegister()"><i class="fa-solid fa-user-plus"></i> Create Account</button>
+      <p class="auth-switch">Already have an account? <a onclick="toggleAuth('login')">Login</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============== MAIN APP ============== -->
+<div class="app" id="appSection" style="display:none;">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="logo">
+      <i class="fa-solid fa-coins"></i>
+      <span>PATEL'S<small>FINANCIAL ADVISOR AI</small></span>
+    </div>
+    <div class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')"><i class="fa-solid fa-chart-pie"></i> Dashboard</div>
+    <div class="nav-item" data-page="income" onclick="navTo('income')"><i class="fa-solid fa-money-bill-trend-up"></i> Income</div>
+    <div class="nav-item" data-page="expense" onclick="navTo('expense')"><i class="fa-solid fa-receipt"></i> Expenses</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" data-page="ai" onclick="navTo('ai')"><i class="fa-solid fa-brain"></i> AI Advisor</div>
+    <div class="nav-item" data-page="chat" onclick="navTo('chat')"><i class="fa-solid fa-comments"></i> AI Chat Assistant</div>
+    <div class="nav-item" data-page="reports" onclick="navTo('reports')"><i class="fa-solid fa-file-pdf"></i> Reports</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" data-page="profile" onclick="navTo('profile')"><i class="fa-solid fa-user"></i> Profile</div>
+    <div class="nav-item" data-page="settings" onclick="navTo('settings')"><i class="fa-solid fa-gear"></i> Settings</div>
+    <div class="nav-item" onclick="handleLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</div>
+    <div class="sidebar-footer">Developed By <b>Bhagy Patel</b><br>© 2026 All Rights Reserved</div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="icon-btn menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="fa-solid fa-bars"></i></div>
+        <div>
+          <h1 id="pageTitle">PATEL'S Intelligent Expense & Financial Advisor</h1>
+          <div class="sub">AI-Powered Personal Finance Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="toggleTheme()" title="Toggle Theme"><i class="fa-solid fa-moon" id="themeIcon"></i></div>
+        <div class="icon-btn" onclick="navTo('ai'); runAIAnalysis();" title="AI Financial Advisor"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+      </div>
+    </div>
+
+    <!-- ===================== DASHBOARD ===================== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="glass stat-card" style="--accent:var(--success)">
+          <div class="icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+          <div class="label">Total Income</div>
+          <div class="value" id="statIncome">₹0</div>
+          <div class="delta up" id="statIncomeDelta">This month</div>
+        </div>
+        <div class="glass stat-card" style="--accent:var(--danger)">
+          <div class="icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+          <div class="label">Total Expenses</div>
+          <div class="value" id="statExpense">₹0</div>
+          <div class="delta down" id="statExpenseDelta">This month</div>
+        </div>
+        <div class="glass stat-card" style="--accent:var(--secondary)">
+          <div class="icon"><i class="fa-solid fa-piggy-bank"></i></div>
+          <div class="label">Total Savings</div>
+          <div class="value" id="statSavings">₹0</div>
+          <div class="progress-wrap"><div class="progress-bar" id="savingsBar" style="background:linear-gradient(90deg,var(--secondary),var(--success));"></div></div>
+        </div>
+        <div class="glass stat-card" style="--accent:var(--primary)">
+          <div class="icon"><i class="fa-solid fa-wallet"></i></div>
+          <div class="label">Balance</div>
+          <div class="value" id="statBalance">₹0</div>
+          <div class="delta" id="statBalanceDelta" style="color:var(--text-muted)">Income − Expenses</div>
+        </div>
+        <div class="glass stat-card" style="--accent:var(--warning)">
+          <div class="icon"><i class="fa-solid fa-calendar-week"></i></div>
+          <div class="label">Weekly Spending</div>
+          <div class="value" id="statWeekly">₹0</div>
+          <div class="delta" style="color:var(--text-muted)">Last 7 days</div>
+        </div>
+        <div class="glass stat-card" style="--accent:var(--purple)">
+          <div class="icon"><i class="fa-solid fa-calendar-days"></i></div>
+          <div class="label">Monthly Spending</div>
+          <div class="value" id="statMonthly">₹0</div>
+          <div class="delta" style="color:var(--text-muted)">Current month</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="glass chart-card">
+          <h3><i class="fa-solid fa-chart-pie"></i> Expenses by Category</h3>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+        <div class="glass chart-card">
+          <h3><i class="fa-solid fa-chart-line"></i> Income vs Expense Trend</h3>
+          <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+        </div>
+        <div class="glass chart-card" style="grid-column:1/-1;">
+          <h3><i class="fa-solid fa-chart-column"></i> Weekly Spending Overview</h3>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== INCOME ===================== -->
+    <div class="page" id="page-income">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-money-bill-trend-up"></i> Income Management</h2>
+        <button class="btn btn-success" onclick="openIncomeModal()"><i class="fa-solid fa-plus"></i> Add Income</button>
+      </div>
+      <div class="glass" style="padding:10px 0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Source</th><th>Category</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
+            <tbody id="incomeTableBody"></tbody>
+          </table>
+        </div>
+        <div id="incomeEmpty" class="empty-state" style="display:none;">
+          <i class="fa-solid fa-inbox"></i><p>No income records yet. Add your first income source!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== EXPENSE ===================== -->
+    <div class="page" id="page-expense">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-receipt"></i> Expense Management</h2>
+        <button class="btn btn-danger" onclick="openExpenseModal()"><i class="fa-solid fa-plus"></i> Add Expense</button>
+      </div>
+      <div class="glass" style="padding:10px 0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th>Note</th><th>Actions</th></tr></thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+        </div>
+        <div id="expenseEmpty" class="empty-state" style="display:none;">
+          <i class="fa-solid fa-inbox"></i><p>No expense records yet. Add your first expense!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== AI ADVISOR ===================== -->
+    <div class="page" id="page-ai">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-brain"></i> AI Financial Advisor</h2>
+        <button class="btn btn-primary" id="aiAnalyzeBtn" onclick="runAIAnalysis()"><i class="fa-solid fa-wand-magic-sparkles"></i> Run AI Analysis</button>
+      </div>
+      <div id="aiApiWarning" class="api-key-status missing" style="display:none;">
+        <i class="fa-solid fa-triangle-exclamation"></i> No Gemini API Key found. Please add it in Settings to enable AI features.
+      </div>
+      <div id="aiResults"></div>
+    </div>
+
+    <!-- ===================== AI CHAT ===================== -->
+    <div class="page" id="page-chat">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-comments"></i> AI Chat Assistant</h2>
+      </div>
+      <div id="chatApiWarning" class="api-key-status missing" style="display:none;">
+        <i class="fa-solid fa-triangle-exclamation"></i> No Gemini API Key found. Please add it in Settings to chat with AI.
+      </div>
+      <div class="glass chat-wrap">
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg bot">👋 Hi! I'm your AI Financial Assistant. Ask me anything about your income, expenses, savings, or budgeting!</div>
+        </div>
+        <div class="chat-suggestions">
+          <div class="chip" onclick="sendChatSuggestion('How can I save money?')">How can I save money?</div>
+          <div class="chip" onclick="sendChatSuggestion('Where am I overspending?')">Where am I overspending?</div>
+          <div class="chip" onclick="sendChatSuggestion('Can I afford a new phone worth ₹30000?')">Can I afford a new phone?</div>
+          <div class="chip" onclick="sendChatSuggestion('How much should I save monthly?')">How much should I save monthly?</div>
+        </div>
+        <div class="chat-input-bar">
+          <input type="text" id="chatInput" placeholder="Ask your financial question..." onkeypress="if(event.key==='Enter')sendChatMessage()">
+          <button class="btn btn-primary" onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== REPORTS ===================== -->
+    <div class="page" id="page-reports">
+      <div class="section-header"><h2><i class="fa-solid fa-file-pdf"></i> Reports</h2></div>
+      <div class="ai-grid">
+        <div class="glass ai-card">
+          <h4><i class="fa-solid fa-calendar-week"></i> Weekly Report</h4>
+          <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px;">Summary of last 7 days income & expenses.</p>
+          <button class="btn btn-primary btn-block" onclick="downloadReport('weekly')"><i class="fa-solid fa-download"></i> Download Weekly PDF</button>
+        </div>
+        <div class="glass ai-card">
+          <h4><i class="fa-solid fa-calendar-days"></i> Monthly Report</h4>
+          <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px;">Summary of current month income & expenses.</p>
+          <button class="btn btn-primary btn-block" onclick="downloadReport('monthly')"><i class="fa-solid fa-download"></i> Download Monthly PDF</button>
+        </div>
+        <div class="glass ai-card">
+          <h4><i class="fa-solid fa-robot"></i> AI Report</h4>
+          <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px;">Full AI-generated financial analysis report. Run AI Analysis first.</p>
+          <button class="btn btn-success btn-block" onclick="downloadReport('ai')"><i class="fa-solid fa-download"></i> Download AI PDF Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== PROFILE ===================== -->
+    <div class="page" id="page-profile">
+      <div class="section-header"><h2><i class="fa-solid fa-user"></i> Profile</h2></div>
+      <div class="glass profile-header">
+        <div class="avatar" id="profileAvatar">U</div>
+        <div class="profile-info">
+          <h2 id="profileName">User Name</h2>
+          <p id="profileEmail">user@example.com</p>
+          <p id="profileJoined">Joined: --</p>
+        </div>
+      </div>
+      <div class="glass" style="padding:24px;max-width:480px;">
+        <h3 style="margin-bottom:16px;"><i class="fa-solid fa-pen"></i> Edit Profile</h3>
+        <div class="field"><label>Full Name</label><input type="text" id="editName"></div>
+        <div class="field"><label>Email</label><input type="email" id="editEmail"></div>
+        <div class="field"><label>New Password (optional)</label><input type="password" id="editPassword" placeholder="Leave blank to keep current"></div>
+        <button class="btn btn-primary" onclick="saveProfile()"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+      </div>
+    </div>
+
+    <!-- ===================== SETTINGS ===================== -->
+    <div class="page" id="page-settings">
+      <div class="section-header"><h2><i class="fa-solid fa-gear"></i> Settings</h2></div>
+      <div class="glass" style="padding:24px;max-width:560px;margin-bottom:20px;">
+        <h3 style="margin-bottom:8px;"><i class="fa-solid fa-key"></i>API Key</h3>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px;">Your API key is stored securely in your browser's LocalStorage and never sent anywhere except directly to Google's Gemini API.</p>
+        <div class="field"><label>API Key</label><input type="password" id="geminiKeyInput" placeholder="Paste your Gemini API key here"></div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="saveGeminiKey()"><i class="fa-solid fa-floppy-disk"></i> Save Key</button>
+          <button class="btn btn-outline" onclick="toggleKeyVisibility()"><i class="fa-solid fa-eye" id="keyEyeIcon"></i> Show/Hide</button>
+          <button class="btn btn-danger" onclick="clearGeminiKey()"><i class="fa-solid fa-trash"></i> Remove</button>
+        </div>
+        <div id="keyStatus" style="margin-top:14px;"></div>
+      </div>
+      <div class="glass" style="padding:24px;max-width:560px;">
+        <h3 style="margin-bottom:8px;"><i class="fa-solid fa-palette"></i> Appearance</h3>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px;">Switch between Dark Mode and Light Mode.</p>
+        <button class="btn btn-outline" onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============== MODALS ============== -->
+<div class="modal-overlay" id="incomeModalOverlay">
+  <div class="glass modal">
+    <h2><i class="fa-solid fa-money-bill-trend-up"></i> <span id="incomeModalTitle">Add Income</span></h2>
+    <input type="hidden" id="incomeId">
+    <div class="field"><label>Source / Title</label><input type="text" id="incomeSource" placeholder="e.g. Monthly Salary"></div>
+    <div class="form-grid">
+      <div class="field"><label>Amount (₹)</label><input type="number" id="incomeAmount" placeholder="0.00"></div>
+      <div class="field"><label>Date</label><input type="date" id="incomeDate"></div>
+    </div>
+    <div class="field"><label>Category</label>
+      <select id="incomeCategory">
+        <option>Salary</option><option>Freelance</option><option>Business</option><option>Investments</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Note (optional)</label><textarea id="incomeNote" placeholder="Add a note..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-success" onclick="saveIncome()"><i class="fa-solid fa-check"></i> Save</button>
+      <button class="btn btn-outline" onclick="closeModal('incomeModalOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="expenseModalOverlay">
+  <div class="glass modal">
+    <h2><i class="fa-solid fa-receipt"></i> <span id="expenseModalTitle">Add Expense</span></h2>
+    <input type="hidden" id="expenseId">
+    <div class="field"><label>Title</label><input type="text" id="expenseTitle" placeholder="e.g. Grocery Shopping"></div>
+    <div class="form-grid">
+      <div class="field"><label>Amount (₹)</label><input type="number" id="expenseAmount" placeholder="0.00"></div>
+      <div class="field"><label>Date</label><input type="date" id="expenseDate"></div>
+    </div>
+    <div class="field"><label>Category</label>
+      <select id="expenseCategory">
+        <option>Food</option><option>Shopping</option><option>Transport</option><option>Entertainment</option>
+        <option>Education</option><option>Healthcare</option><option>Bills</option><option>Travel</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Note (optional)</label><textarea id="expenseNote" placeholder="Add a note..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-success" onclick="saveExpense()"><i class="fa-solid fa-check"></i> Save</button>
+      <button class="btn btn-outline" onclick="closeModal('expenseModalOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   PATEL'S Intelligent Expense & Financial Advisor
+   Full Application Logic - LocalStorage DB + Gemini AI
+   Developed By Bhagy Patel
+============================================================ */
+
+/* ---------------------- DB HELPERS ---------------------- */
+const DB = {
+  get(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
+  set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+};
+
+const KEYS = {
+  USERS: 'pfa_users',
+  SESSION: 'pfa_session',
+  GEMINI: 'pfa_gemini_key',
+  THEME: 'pfa_theme'
+};
+
+function dataKey(type){ return `pfa_${type}_${currentUser.id}`; }
+
+let currentUser = null;
+let pieChart, lineChart, barChart;
+let lastAIResult = null;
+
+/* ---------------------- INIT ---------------------- */
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    document.getElementById('loadingScreen').classList.add('hide');
+  }, 1400);
+
+  // Theme
+  const theme = DB.get(KEYS.THEME, 'dark');
+  if(theme === 'light'){ document.body.classList.add('light'); document.getElementById('themeIcon').className = 'fa-solid fa-sun'; }
+
+  // Session check
+  const session = DB.get(KEYS.SESSION, null);
+  if(session){
+    const users = DB.get(KEYS.USERS, []);
+    const user = users.find(u => u.id === session.id);
+    if(user){ currentUser = user; showApp(); return; }
+  }
+  showAuth();
+});
+
+/* ---------------------- THEME ---------------------- */
+function toggleTheme(){
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  DB.set(KEYS.THEME, isLight ? 'light' : 'dark');
+  document.getElementById('themeIcon').className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  // refresh charts for color contrast
+  if(currentUser) renderCharts();
+}
+
+/* ---------------------- TOASTS ---------------------- */
+function showToast(message, type='info'){
+  const container = document.getElementById('toastContainer');
+  const icons = { success:'fa-circle-check', error:'fa-circle-exclamation', info:'fa-circle-info', warning:'fa-triangle-exclamation' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<i class="fa-solid ${icons[type]||icons.info}"></i> <span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+/* ---------------------- AUTH ---------------------- */
+function showAuth(){
+  document.getElementById('authSection').style.display = 'flex';
+  document.getElementById('appSection').style.display = 'none';
+}
+function showApp(){
+  document.getElementById('authSection').style.display = 'none';
+  document.getElementById('appSection').style.display = 'flex';
+  loadProfile();
+  refreshDashboard();
+  renderIncomeTable();
+  renderExpenseTable();
+  checkApiKeyStatus();
+}
+
+function toggleAuth(mode){
+  if(mode === 'register'){
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('registerForm').style.display = 'block';
+    document.getElementById('authTitle').textContent = 'Create Account';
+    document.getElementById('authSub').textContent = "Register for PATEL'S Intelligent Expense & Financial Advisor";
+  } else {
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('registerForm').style.display = 'none';
+    document.getElementById('authTitle').textContent = 'Welcome Back';
+    document.getElementById('authSub').textContent = "Login to PATEL'S Intelligent Expense & Financial Advisor";
+  }
+}
+
+function simpleHash(str){
+  let hash = 0;
+  for(let i=0;i<str.length;i++){ hash = ((hash<<5)-hash) + str.charCodeAt(i); hash |= 0; }
+  return hash.toString();
+}
+
+function handleRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const password = document.getElementById('regPassword').value;
+
+  if(!name || !email || !password){ showToast('Please fill all fields','error'); return; }
+  if(password.length < 6){ showToast('Password must be at least 6 characters','error'); return; }
+
+  const users = DB.get(KEYS.USERS, []);
+  if(users.find(u => u.email === email)){ showToast('Email already registered','error'); return; }
+
+  const newUser = {
+    id: 'u_' + Date.now(),
+    name, email,
+    password: simpleHash(password),
+    joined: new Date().toISOString()
+  };
+  users.push(newUser);
+  DB.set(KEYS.USERS, users);
+  currentUser = newUser;
+  DB.set(KEYS.SESSION, { id: newUser.id });
+  seedSampleData();
+  showToast('Account created successfully!','success');
+  showApp();
+}
+
+function handleLogin(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  if(!email || !password){ showToast('Please enter email and password','error'); return; }
+
+  const users = DB.get(KEYS.USERS, []);
+  const user = users.find(u => u.email === email && u.password === simpleHash(password));
+  if(!user){ showToast('Invalid email or password','error'); return; }
+
+  currentUser = user;
+  DB.set(KEYS.SESSION, { id: user.id });
+  showToast(`Welcome back, ${user.name}!`,'success');
+  showApp();
+}
+
+function handleLogout(){
+  localStorage.removeItem(KEYS.SESSION);
+  currentUser = null;
+  showToast('Logged out successfully','info');
+  showAuth();
+}
+
+/* ---------------------- NAVIGATION ---------------------- */
+function navTo(page){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if(navItem) navItem.classList.add('active');
+
+  const titles = {
+    dashboard: ["PATEL'S Intelligent Expense & Financial Advisor","AI-Powered Personal Finance Dashboard"],
+    income: ["Income Management","Track and manage all your income sources"],
+    expense: ["Expense Management","Track and manage all your expenses"],
+    ai: ["AI Financial Advisor","Get smart insights powered by Gemini AI"],
+    chat: ["AI Chat Assistant","Ask anything about your finances"],
+    reports: ["Reports","Download detailed financial reports"],
+    profile: ["Profile","Manage your account information"],
+    settings: ["Settings","Configure your Gemini API key & preferences"]
+  };
+  document.getElementById('pageTitle').textContent = titles[page][0];
+  document.querySelector('.topbar .sub').textContent = titles[page][1];
+
+  if(page === 'ai') checkApiKeyStatus();
+  if(page === 'chat') checkApiKeyStatus();
+  if(window.innerWidth <= 980) document.getElementById('sidebar').classList.remove('open');
+}
+
+/* ---------------------- PROFILE ---------------------- */
+function loadProfile(){
+  document.getElementById('profileName').textContent = currentUser.name;
+  document.getElementById('profileEmail').textContent = currentUser.email;
+  document.getElementById('profileJoined').textContent = 'Joined: ' + new Date(currentUser.joined).toLocaleDateString();
+  document.getElementById('profileAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('editName').value = currentUser.name;
+  document.getElementById('editEmail').value = currentUser.email;
+}
+
+function saveProfile(){
+  const name = document.getElementById('editName').value.trim();
+  const email = document.getElementById('editEmail').value.trim().toLowerCase();
+  const password = document.getElementById('editPassword').value;
+  if(!name || !email){ showToast('Name and email required','error'); return; }
+
+  const users = DB.get(KEYS.USERS, []);
+  const idx = users.findIndex(u => u.id === currentUser.id);
+  users[idx].name = name;
+  users[idx].email = email;
+  if(password){
+    if(password.length < 6){ showToast('Password must be at least 6 characters','error'); return; }
+    users[idx].password = simpleHash(password);
+  }
+  DB.set(KEYS.USERS, users);
+  currentUser = users[idx];
+  DB.set(KEYS.SESSION, { id: currentUser.id });
+  document.getElementById('editPassword').value = '';
+  loadProfile();
+  showToast('Profile updated successfully','success');
+}
+
+/* ---------------------- SAMPLE DEMO DATA ---------------------- */
+function seedSampleData(){
+  const today = new Date();
+  const fmt = (daysAgo) => {
+    const d = new Date(today); d.setDate(d.getDate() - daysAgo);
+    return d.toISOString().split('T')[0];
+  };
+  const fmtMonths = (monthsAgo, day) => {
+    const d = new Date(today.getFullYear(), today.getMonth() - monthsAgo, day);
+    return d.toISOString().split('T')[0];
+  };
+
+  const sampleIncomes = [
+    { id: 'inc_'+Date.now()+'1', source: 'Monthly Salary', amount: 45000, date: fmtMonths(0,1), category: 'Salary', note: 'Company salary credit' },
+    { id: 'inc_'+Date.now()+'2', source: 'Monthly Salary', amount: 45000, date: fmtMonths(1,1), category: 'Salary', note: 'Company salary credit' },
+    { id: 'inc_'+Date.now()+'3', source: 'Monthly Salary', amount: 43000, date: fmtMonths(2,1), category: 'Salary', note: 'Company salary credit' },
+    { id: 'inc_'+Date.now()+'4', source: 'Freelance Web Project', amount: 12000, date: fmt(5), category: 'Freelance', note: 'Client website work' },
+    { id: 'inc_'+Date.now()+'5', source: 'Stock Dividends', amount: 2500, date: fmt(12), category: 'Investments', note: 'Quarterly dividend' },
+    { id: 'inc_'+Date.now()+'6', source: 'Side Business Sales', amount: 8000, date: fmt(20), category: 'Business', note: 'Online store profit' },
+    { id: 'inc_'+Date.now()+'7', source: 'Cashback / Refund', amount: 600, date: fmt(2), category: 'Other', note: 'App cashback reward' }
+  ];
+
+  const sampleExpenses = [
+    // Food
+    { id: 'exp_'+Date.now()+'1', title: 'Swiggy Lunch Order', amount: 320, date: fmt(0), category: 'Food', note: 'Office lunch delivery' },
+    { id: 'exp_'+Date.now()+'2', title: 'Zomato Dinner', amount: 450, date: fmt(1), category: 'Food', note: 'Weekend dinner order' },
+    { id: 'exp_'+Date.now()+'3', title: 'Grocery Shopping - DMart', amount: 2200, date: fmt(3), category: 'Food', note: 'Monthly groceries' },
+    { id: 'exp_'+Date.now()+'4', title: 'Cafe Coffee Day', amount: 280, date: fmt(4), category: 'Food', note: 'Coffee with friends' },
+    { id: 'exp_'+Date.now()+'5', title: 'Street Food - Pani Puri', amount: 100, date: fmt(6), category: 'Food', note: 'Evening snacks' },
+    // Shopping
+    { id: 'exp_'+Date.now()+'6', title: 'Amazon - New Headphones', amount: 1999, date: fmt(2), category: 'Shopping', note: 'Wireless earbuds' },
+    { id: 'exp_'+Date.now()+'7', title: 'Myntra - Clothing', amount: 1850, date: fmt(8), category: 'Shopping', note: 'Casual wear' },
+    { id: 'exp_'+Date.now()+'8', title: 'Footwear Purchase', amount: 1200, date: fmt(15), category: 'Shopping', note: 'New sneakers' },
+    // Transport
+    { id: 'exp_'+Date.now()+'9', title: 'Uber to Office', amount: 180, date: fmt(0), category: 'Transport', note: 'Daily commute' },
+    { id: 'exp_'+Date.now()+'10', title: 'Petrol Refill', amount: 1500, date: fmt(4), category: 'Transport', note: 'Bike fuel' },
+    { id: 'exp_'+Date.now()+'11', title: 'Auto Rickshaw', amount: 60, date: fmt(7), category: 'Transport', note: 'Local travel' },
+    // Entertainment
+    { id: 'exp_'+Date.now()+'12', title: 'Netflix Subscription', amount: 649, date: fmt(10), category: 'Entertainment', note: 'Monthly streaming plan' },
+    { id: 'exp_'+Date.now()+'13', title: 'Movie Tickets - PVR', amount: 700, date: fmt(13), category: 'Entertainment', note: 'Weekend movie' },
+    { id: 'exp_'+Date.now()+'14', title: 'Spotify Premium', amount: 119, date: fmt(11), category: 'Entertainment', note: 'Music subscription' },
+    // Education
+    { id: 'exp_'+Date.now()+'15', title: 'Online Course - Udemy', amount: 549, date: fmt(18), category: 'Education', note: 'Web development course' },
+    { id: 'exp_'+Date.now()+'16', title: 'Books Purchase', amount: 850, date: fmt(22), category: 'Education', note: 'Reference books' },
+    // Healthcare
+    { id: 'exp_'+Date.now()+'17', title: 'Pharmacy - Medicines', amount: 420, date: fmt(9), category: 'Healthcare', note: 'Monthly medicines' },
+    { id: 'exp_'+Date.now()+'18', title: 'Doctor Consultation', amount: 600, date: fmt(25), category: 'Healthcare', note: 'General checkup' },
+    // Bills
+    { id: 'exp_'+Date.now()+'19', title: 'Electricity Bill', amount: 1800, date: fmt(5), category: 'Bills', note: 'Monthly electricity' },
+    { id: 'exp_'+Date.now()+'20', title: 'Mobile Recharge', amount: 599, date: fmt(6), category: 'Bills', note: 'Jio postpaid plan' },
+    { id: 'exp_'+Date.now()+'21', title: 'Internet / WiFi Bill', amount: 999, date: fmt(14), category: 'Bills', note: 'Broadband monthly' },
+    { id: 'exp_'+Date.now()+'22', title: 'House Rent', amount: 12000, date: fmtMonths(0,2), category: 'Bills', note: 'Monthly rent payment' },
+    // Travel
+    { id: 'exp_'+Date.now()+'23', title: 'Weekend Trip - Goa', amount: 5500, date: fmt(28), category: 'Travel', note: 'Hotel + travel' },
+    { id: 'exp_'+Date.now()+'24', title: 'Train Tickets', amount: 850, date: fmt(30), category: 'Travel', note: 'Visiting hometown' },
+    // Other
+    { id: 'exp_'+Date.now()+'25', title: 'Birthday Gift', amount: 750, date: fmt(16), category: 'Other', note: 'Friend\'s birthday' },
+    { id: 'exp_'+Date.now()+'26', title: 'Donation', amount: 500, date: fmt(20), category: 'Other', note: 'Charity contribution' },
+    // Last month's data for trend chart
+    { id: 'exp_'+Date.now()+'27', title: 'Grocery Shopping', amount: 2400, date: fmtMonths(1,5), category: 'Food', note: 'Monthly groceries' },
+    { id: 'exp_'+Date.now()+'28', title: 'House Rent', amount: 12000, date: fmtMonths(1,2), category: 'Bills', note: 'Monthly rent payment' },
+    { id: 'exp_'+Date.now()+'29', title: 'Fuel & Transport', amount: 1700, date: fmtMonths(1,10), category: 'Transport', note: 'Bike fuel' },
+    { id: 'exp_'+Date.now()+'30', title: 'Shopping - Clothes', amount: 2100, date: fmtMonths(1,15), category: 'Shopping', note: 'Seasonal shopping' }
+  ];
+
+  setIncomes(sampleIncomes);
+  setExpenses(sampleExpenses);
+}
+
+
+function getIncomes(){ return DB.get(dataKey('income'), []); }
+function setIncomes(arr){ DB.set(dataKey('income'), arr); }
+
+function openIncomeModal(id=null){
+  document.getElementById('incomeId').value = '';
+  document.getElementById('incomeSource').value = '';
+  document.getElementById('incomeAmount').value = '';
+  document.getElementById('incomeDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('incomeCategory').value = 'Salary';
+  document.getElementById('incomeNote').value = '';
+  document.getElementById('incomeModalTitle').textContent = 'Add Income';
+
+  if(id){
+    const item = getIncomes().find(i => i.id === id);
+    if(item){
+      document.getElementById('incomeId').value = item.id;
+      document.getElementById('incomeSource').value = item.source;
+      document.getElementById('incomeAmount').value = item.amount;
+      document.getElementById('incomeDate').value = item.date;
+      document.getElementById('incomeCategory').value = item.category;
+      document.getElementById('incomeNote').value = item.note || '';
+      document.getElementById('incomeModalTitle').textContent = 'Edit Income';
+    }
+  }
+  document.getElementById('incomeModalOverlay').classList.add('show');
+}
+
+function saveIncome(){
+  const id = document.getElementById('incomeId').value;
+  const source = document.getElementById('incomeSource').value.trim();
+  const amount = parseFloat(document.getElementById('incomeAmount').value);
+  const date = document.getElementById('incomeDate').value;
+  const category = document.getElementById('incomeCategory').value;
+  const note = document.getElementById('incomeNote').value.trim();
+
+  if(!source || isNaN(amount) || amount <= 0 || !date){ showToast('Please fill all required fields correctly','error'); return; }
+
+  let incomes = getIncomes();
+  if(id){
+    const idx = incomes.findIndex(i => i.id === id);
+    incomes[idx] = { ...incomes[idx], source, amount, date, category, note };
+    showToast('Income updated successfully','success');
+  } else {
+    incomes.push({ id: 'inc_' + Date.now(), source, amount, date, category, note });
+    showToast('Income added successfully','success');
+  }
+  setIncomes(incomes);
+  closeModal('incomeModalOverlay');
+  renderIncomeTable();
+  refreshDashboard();
+}
+
+function deleteIncome(id){
+  if(!confirm('Delete this income record?')) return;
+  let incomes = getIncomes().filter(i => i.id !== id);
+  setIncomes(incomes);
+  renderIncomeTable();
+  refreshDashboard();
+  showToast('Income deleted','success');
+}
+
+function renderIncomeTable(){
+  const incomes = getIncomes().sort((a,b) => new Date(b.date) - new Date(a.date));
+  const tbody = document.getElementById('incomeTableBody');
+  const empty = document.getElementById('incomeEmpty');
+  tbody.innerHTML = '';
+  if(incomes.length === 0){ empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  const catColors = { Salary:'#10b981', Freelance:'#6366f1', Business:'#f59e0b', Investments:'#06b6d4', Other:'#9ca3af' };
+  incomes.forEach(item => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${formatDate(item.date)}</td>
+      <td>${escapeHtml(item.source)}</td>
+      <td><span class="badge" style="background:${catColors[item.category]}22;color:${catColors[item.category]}">${item.category}</span></td>
+      <td style="color:var(--success);font-weight:700;">+₹${formatNum(item.amount)}</td>
+      <td style="color:var(--text-muted);font-size:.82rem;">${escapeHtml(item.note||'-')}</td>
+      <td><div class="row-actions">
+        <button class="act-edit" onclick="openIncomeModal('${item.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="act-del" onclick="deleteIncome('${item.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------------- EXPENSE CRUD ---------------------- */
+function getExpenses(){ return DB.get(dataKey('expense'), []); }
+function setExpenses(arr){ DB.set(dataKey('expense'), arr); }
+
+function openExpenseModal(id=null){
+  document.getElementById('expenseId').value = '';
+  document.getElementById('expenseTitle').value = '';
+  document.getElementById('expenseAmount').value = '';
+  document.getElementById('expenseDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('expenseCategory').value = 'Food';
+  document.getElementById('expenseNote').value = '';
+  document.getElementById('expenseModalTitle').textContent = 'Add Expense';
+
+  if(id){
+    const item = getExpenses().find(i => i.id === id);
+    if(item){
+      document.getElementById('expenseId').value = item.id;
+      document.getElementById('expenseTitle').value = item.title;
+      document.getElementById('expenseAmount').value = item.amount;
+      document.getElementById('expenseDate').value = item.date;
+      document.getElementById('expenseCategory').value = item.category;
+      document.getElementById('expenseNote').value = item.note || '';
+      document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
+    }
+  }
+  document.getElementById('expenseModalOverlay').classList.add('show');
+}
+
+function saveExpense(){
+  const id = document.getElementById('expenseId').value;
+  const title = document.getElementById('expenseTitle').value.trim();
+  const amount = parseFloat(document.getElementById('expenseAmount').value);
+  const date = document.getElementById('expenseDate').value;
+  const category = document.getElementById('expenseCategory').value;
+  const note = document.getElementById('expenseNote').value.trim();
+
+  if(!title || isNaN(amount) || amount <= 0 || !date){ showToast('Please fill all required fields correctly','error'); return; }
+
+  let expenses = getExpenses();
+  if(id){
+    const idx = expenses.findIndex(i => i.id === id);
+    expenses[idx] = { ...expenses[idx], title, amount, date, category, note };
+    showToast('Expense updated successfully','success');
+  } else {
+    expenses.push({ id: 'exp_' + Date.now(), title, amount, date, category, note });
+    showToast('Expense added successfully','success');
+  }
+  setExpenses(expenses);
+  closeModal('expenseModalOverlay');
+  renderExpenseTable();
+  refreshDashboard();
+}
+
+function deleteExpense(id){
+  if(!confirm('Delete this expense record?')) return;
+  let expenses = getExpenses().filter(i => i.id !== id);
+  setExpenses(expenses);
+  renderExpenseTable();
+  refreshDashboard();
+  showToast('Expense deleted','success');
+}
+
+const EXPENSE_CAT_COLORS = {
+  Food:'#f59e0b', Shopping:'#ec4899', Transport:'#06b6d4', Entertainment:'#8b5cf6',
+  Education:'#10b981', Healthcare:'#ef4444', Bills:'#6366f1', Travel:'#14b8a6', Other:'#9ca3af'
+};
+
+function renderExpenseTable(){
+  const expenses = getExpenses().sort((a,b) => new Date(b.date) - new Date(a.date));
+  const tbody = document.getElementById('expenseTableBody');
+  const empty = document.getElementById('expenseEmpty');
+  tbody.innerHTML = '';
+  if(expenses.length === 0){ empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  expenses.forEach(item => {
+    const color = EXPENSE_CAT_COLORS[item.category] || '#9ca3af';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${formatDate(item.date)}</td>
+      <td>${escapeHtml(item.title)}</td>
+      <td><span class="badge" style="background:${color}22;color:${color}">${item.category}</span></td>
+      <td style="color:var(--danger);font-weight:700;">-₹${formatNum(item.amount)}</td>
+      <td style="color:var(--text-muted);font-size:.82rem;">${escapeHtml(item.note||'-')}</td>
+      <td><div class="row-actions">
+        <button class="act-edit" onclick="openExpenseModal('${item.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="act-del" onclick="deleteExpense('${item.id}')"><i class="fa-solid fa-trash"></i></button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------------- MODAL HELPERS ---------------------- */
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.addEventListener('click', e => {
+  if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('show');
+});
+
+/* ---------------------- UTILS ---------------------- */
+function formatNum(n){ return Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 }); }
+function formatDate(d){ return new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); }
+function escapeHtml(str){ const div = document.createElement('div'); div.textContent = str; return div.innerHTML; }
+
+function animateCounter(el, target, prefix='₹'){
+  const start = 0;
+  const duration = 900;
+  const startTime = performance.now();
+  function tick(now){
+    const progress = Math.min((now - startTime) / duration, 1);
+    const value = start + (target - start) * easeOutQuad(progress);
+    el.textContent = prefix + formatNum(Math.round(value));
+    if(progress < 1) requestAnimationFrame(tick);
+    else el.textContent = prefix + formatNum(target);
+  }
+  requestAnimationFrame(tick);
+}
+function easeOutQuad(t){ return t * (2 - t); }
+
+/* ---------------------- DASHBOARD CALCULATIONS ---------------------- */
+function refreshDashboard(){
+  const incomes = getIncomes();
+  const expenses = getExpenses();
+
+  const totalIncome = incomes.reduce((s,i) => s + i.amount, 0);
+  const totalExpense = expenses.reduce((s,i) => s + i.amount, 0);
+  const balance = totalIncome - totalExpense;
+  const savings = Math.max(balance, 0);
+
+  // Weekly spending (last 7 days)
+  const now = new Date();
+  const weekAgo = new Date(); weekAgo.setDate(now.getDate() - 7);
+  const weeklySpend = expenses.filter(e => new Date(e.date) >= weekAgo && new Date(e.date) <= now)
+    .reduce((s,i) => s + i.amount, 0);
+
+  // Monthly spending (current month)
+  const monthlySpend = expenses.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).reduce((s,i) => s + i.amount, 0);
+
+  animateCounter(document.getElementById('statIncome'), totalIncome);
+  animateCounter(document.getElementById('statExpense'), totalExpense);
+  animateCounter(document.getElementById('statSavings'), savings);
+  animateCounter(document.getElementById('statBalance'), balance);
+  animateCounter(document.getElementById('statWeekly'), weeklySpend);
+  animateCounter(document.getElementById('statMonthly'), monthlySpend);
+
+  const balanceEl = document.getElementById('statBalance');
+  balanceEl.style.color = balance >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  const savingsRate = totalIncome > 0 ? Math.min((savings / totalIncome) * 100, 100) : 0;
+  const savingsBar = document.getElementById('savingsBar');
+  setTimeout(() => { savingsBar.style.width = savingsRate + '%'; }, 100);
+  document.getElementById('statBalanceDelta').textContent = balance >= 0 ? 'Healthy Balance' : 'Over Budget';
+
+  renderCharts();
+}
+
+/* ---------------------- CHARTS ---------------------- */
+function getThemeColors(){
+  const isLight = document.body.classList.contains('light');
+  return {
+    text: isLight ? '#1a1d2e' : '#e8eaf6',
+    grid: isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.08)',
+    muted: '#9ca3af'
+  };
+}
+
+function renderCharts(){
+  const colors = getThemeColors();
+  const expenses = getExpenses();
+  const incomes = getIncomes();
+
+  /* ---- PIE CHART: Expenses by Category ---- */
+  const catTotals = {};
+  expenses.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + e.amount; });
+  const pieLabels = Object.keys(catTotals);
+  const pieData = Object.values(catTotals);
+  const pieColors = pieLabels.map(c => EXPENSE_CAT_COLORS[c] || '#9ca3af');
+
+  if(pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: pieLabels.length ? pieLabels : ['No Data'],
+      datasets: [{
+        data: pieData.length ? pieData : [1],
+        backgroundColor: pieColors.length ? pieColors : ['#9ca3af33'],
+        borderWidth: 2,
+        borderColor: 'transparent',
+        hoverOffset: 10
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { animateScale: true, animateRotate: true, duration: 1200, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { position: 'bottom', labels: { color: colors.text, font: { family:'Poppins', size: 11 }, padding: 12 } },
+        tooltip: { callbacks: { label: (ctx) => ` ₹${formatNum(ctx.parsed)}` } }
+      },
+      cutout: '62%'
+    }
+  });
+
+  /* ---- LINE CHART: Income vs Expense trend (last 6 months) ---- */
+  const months = [];
+  const incomeByMonth = [];
+  const expenseByMonth = [];
+  const now = new Date();
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const label = d.toLocaleDateString('en-IN', { month:'short', year:'2-digit' });
+    months.push(label);
+    const inc = incomes.filter(x => { const xd = new Date(x.date); return xd.getMonth()===d.getMonth() && xd.getFullYear()===d.getFullYear(); }).reduce((s,x)=>s+x.amount,0);
+    const exp = expenses.filter(x => { const xd = new Date(x.date); return xd.getMonth()===d.getMonth() && xd.getFullYear()===d.getFullYear(); }).reduce((s,x)=>s+x.amount,0);
+    incomeByMonth.push(inc);
+    expenseByMonth.push(exp);
+  }
+
+  if(lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        {
+          label: 'Income', data: incomeByMonth, borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.4,
+          pointBackgroundColor: '#10b981', pointRadius: 4, borderWidth: 3
+        },
+        {
+          label: 'Expense', data: expenseByMonth, borderColor: '#ef4444',
+          backgroundColor: 'rgba(239,68,68,0.15)', fill: true, tension: 0.4,
+          pointBackgroundColor: '#ef4444', pointRadius: 4, borderWidth: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1200, easing: 'easeOutQuart' },
+      plugins: { legend: { labels: { color: colors.text, font: { family:'Poppins' } } } },
+      scales: {
+        x: { ticks: { color: colors.muted }, grid: { color: colors.grid } },
+        y: { ticks: { color: colors.muted, callback: v => '₹'+formatNum(v) }, grid: { color: colors.grid } }
+      }
+    }
+  });
+
+  /* ---- BAR CHART: Weekly Spending (last 7 days) ---- */
+  const dayLabels = [];
+  const dayTotals = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const label = d.toLocaleDateString('en-IN', { weekday:'short', day:'numeric' });
+    dayLabels.push(label);
+    const total = expenses.filter(x => {
+      const xd = new Date(x.date);
+      return xd.toDateString() === d.toDateString();
+    }).reduce((s,x)=>s+x.amount,0);
+    dayTotals.push(total);
+  }
+
+  if(barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: dayLabels,
+      datasets: [{
+        label: 'Daily Spending', data: dayTotals,
+        backgroundColor: dayTotals.map((_,i) => `hsl(${250 - i*15}, 80%, 60%)`),
+        borderRadius: 8, maxBarThickness: 50
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1000, easing: 'easeOutBounce' },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ₹${formatNum(ctx.parsed.y)}` } } },
+      scales: {
+        x: { ticks: { color: colors.muted }, grid: { display: false } },
+        y: { ticks: { color: colors.muted, callback: v => '₹'+formatNum(v) }, grid: { color: colors.grid } }
+      }
+    }
+  });
+}
+
+/* ============================================================
+   GEMINI AI INTEGRATION
+============================================================ */
+function getGeminiKey(){ return localStorage.getItem(KEYS.GEMINI) || ''; }
+
+function saveGeminiKey(){
+  const key = document.getElementById('geminiKeyInput').value.trim();
+  if(!key){ showToast('Please enter a valid API key','error'); return; }
+  localStorage.setItem(KEYS.GEMINI, key);
+  showToast('Gemini API Key saved securely!','success');
+  renderKeyStatus();
+  checkApiKeyStatus();
+}
+
+function clearGeminiKey(){
+  localStorage.removeItem(KEYS.GEMINI);
+  document.getElementById('geminiKeyInput').value = '';
+  showToast('API Key removed','info');
+  renderKeyStatus();
+  checkApiKeyStatus();
+}
+
+function toggleKeyVisibility(){
+  const input = document.getElementById('geminiKeyInput');
+  const icon = document.getElementById('keyEyeIcon');
+  if(input.type === 'password'){ input.type = 'text'; icon.className = 'fa-solid fa-eye-slash'; }
+  else { input.type = 'password'; icon.className = 'fa-solid fa-eye'; }
+}
+
+function renderKeyStatus(){
+  const key = getGeminiKey();
+  const statusEl = document.getElementById('keyStatus');
+  if(key){
+    document.getElementById('geminiKeyInput').value = key;
+    statusEl.innerHTML = `<div class="api-key-status ok"><i class="fa-solid fa-circle-check"></i> Gemini API Key is configured and ready.</div>`;
+  } else {
+    statusEl.innerHTML = `<div class="api-key-status missing"><i class="fa-solid fa-circle-exclamation"></i> No API key set. AI features are disabled.</div>`;
+  }
+}
+
+function checkApiKeyStatus(){
+  const key = getGeminiKey();
+  document.getElementById('aiApiWarning').style.display = key ? 'none' : 'flex';
+  document.getElementById('chatApiWarning').style.display = key ? 'none' : 'flex';
+  renderKeyStatus();
+}
+
+/* Build a financial data summary for AI prompts */
+function buildFinancialContext(){
+  const incomes = getIncomes();
+  const expenses = getExpenses();
+  const totalIncome = incomes.reduce((s,i)=>s+i.amount,0);
+  const totalExpense = expenses.reduce((s,i)=>s+i.amount,0);
+  const balance = totalIncome - totalExpense;
+
+  const catTotals = {};
+  expenses.forEach(e => { catTotals[e.category] = (catTotals[e.category]||0) + e.amount; });
+
+  const now = new Date();
+  const weekAgo = new Date(); weekAgo.setDate(now.getDate()-7);
+  const weeklySpend = expenses.filter(e=>new Date(e.date)>=weekAgo).reduce((s,i)=>s+i.amount,0);
+  const monthlySpend = expenses.filter(e=>{
+    const d = new Date(e.date); return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  }).reduce((s,i)=>s+i.amount,0);
+
+  return {
+    summary: {
+      totalIncome, totalExpense, balance,
+      savingsRate: totalIncome>0 ? ((balance/totalIncome)*100).toFixed(1) : 0,
+      weeklySpend, monthlySpend,
+      expenseByCategory: catTotals
+    },
+    incomes: incomes.slice(-50),
+    expenses: expenses.slice(-100)
+  };
+}
+
+/* Generic Gemini API caller */
+async function callGemini(prompt, jsonMode=false){
+  const apiKey = getGeminiKey();
+  if(!apiKey) throw new Error('NO_API_KEY');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  const body = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.7,
+      ...(jsonMode ? { responseMimeType: 'application/json' } : {})
+    }
+  };
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if(!response.ok){
+    const errData = await response.json().catch(()=>({}));
+    throw new Error(errData?.error?.message || `API Error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const text = data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('\n') || '';
+  if(!text) throw new Error('Empty response from Gemini API');
+  return text;
+}
+
+/* ---------------------- AI FINANCIAL ANALYSIS ---------------------- */
+async function runAIAnalysis(){
+  const apiKey = getGeminiKey();
+  if(!apiKey){
+    showToast('Please add your Gemini API key in Settings first','error');
+    navTo('settings');
+    return;
+  }
+
+  const ctx = buildFinancialContext();
+  if(ctx.incomes.length === 0 && ctx.expenses.length === 0){
+    showToast('Add some income and expense records first for AI to analyze','warning');
+    return;
+  }
+
+  const resultsDiv = document.getElementById('aiResults');
+  const btn = document.getElementById('aiAnalyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span> Analyzing...`;
+  resultsDiv.innerHTML = `<div class="empty-state"><div class="spinner dark" style="width:36px;height:36px;border-width:4px;"></div><p style="margin-top:14px;">AI is analyzing your financial data...</p></div>`;
+
+  const prompt = `You are an expert personal financial advisor AI. Analyze the following user's financial data (amounts in INR ₹) and return ONLY a valid JSON object (no markdown, no code fences) with EXACTLY this structure:
+
+{
+  "financialHealthScore": <number 0-100>,
+  "savingsScore": <number 0-100>,
+  "monthlySummary": "<2-3 sentence summary of the user's monthly financial situation>",
+  "recommendations": ["<rec1>", "<rec2>", "<rec3>", "<rec4>", "<rec5>"],
+  "topSavingTips": ["<tip1>", "<tip2>", "<tip3>", "<tip4>", "<tip5>", "<tip6>", "<tip7>", "<tip8>", "<tip9>", "<tip10>"],
+  "budgetPlan": "<3-4 sentence budget optimization plan with suggested allocation percentages>",
+  "expenseReductions": ["<suggestion1>", "<suggestion2>", "<suggestion3>", "<suggestion4>"],
+  "riskAnalysis": "<2-3 sentence analysis of future spending risks based on current trends>",
+  "investmentSuggestions": ["<suggestion1>", "<suggestion2>", "<suggestion3>", "<suggestion4>"],
+  "fullReport": "<a detailed 5-8 sentence AI generated financial report covering wasteful spending, unnecessary subscriptions detected, overspending categories, and overall financial health>",
+  "wastefulSpending": ["<item1>", "<item2>", "<item3>"],
+  "overspendingCategories": ["<category1>", "<category2>"]
+}
+
+User Financial Data:
+Total Income: ₹${ctx.summary.totalIncome}
+Total Expenses: ₹${ctx.summary.totalExpense}
+Balance: ₹${ctx.summary.balance}
+Savings Rate: ${ctx.summary.savingsRate}%
+This Week's Spending: ₹${ctx.summary.weeklySpend}
+This Month's Spending: ₹${ctx.summary.monthlySpend}
+Expense Breakdown by Category: ${JSON.stringify(ctx.summary.expenseByCategory)}
+
+Recent Income Transactions: ${JSON.stringify(ctx.incomes.map(i=>({source:i.source,amount:i.amount,category:i.category,date:i.date})))}
+
+Recent Expense Transactions: ${JSON.stringify(ctx.expenses.map(e=>({title:e.title,amount:e.amount,category:e.category,date:e.date})))}
+
+Return ONLY the JSON object, nothing else.`;
+
+  try{
+    const text = await callGemini(prompt, true);
+    const cleaned = text.replace(/```json|```/g,'').trim();
+    const result = JSON.parse(cleaned);
+    lastAIResult = result;
+    renderAIResults(result);
+    showToast('AI analysis complete!','success');
+  }catch(err){
+    console.error(err);
+    resultsDiv.innerHTML = `<div class="glass empty-state"><i class="fa-solid fa-triangle-exclamation"></i><p>AI analysis failed: ${escapeHtml(err.message)}</p><p style="margin-top:8px;font-size:.8rem;">Please check your API key and try again.</p></div>`;
+    showToast('AI analysis failed: ' + err.message,'error');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Run AI Analysis`;
+  }
+}
+
+function scoreColor(score){
+  if(score >= 75) return '#10b981';
+  if(score >= 50) return '#f59e0b';
+  return '#ef4444';
+}
+
+function renderAIResults(r){
+  const resultsDiv = document.getElementById('aiResults');
+
+  const listItems = (arr, icon='fa-circle-check') => (arr||[]).map(x=>`<li><i class="fa-solid ${icon}"></i><span>${escapeHtml(x)}</span></li>`).join('');
+
+  resultsDiv.innerHTML = `
+    <div class="ai-grid">
+      <div class="glass ai-card" style="text-align:center;">
+        <h4>Financial Health Score</h4>
+        <div class="score-circle">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
+            <circle class="score-anim" cx="55" cy="55" r="48" fill="none" stroke="${scoreColor(r.financialHealthScore)}" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="301.6" stroke-dashoffset="301.6" data-target="${301.6 - (r.financialHealthScore/100)*301.6}"/>
+          </svg>
+          <div class="score-val" style="color:${scoreColor(r.financialHealthScore)}">${r.financialHealthScore}</div>
+        </div>
+        <p style="color:var(--text-muted);font-size:.85rem;">out of 100</p>
+      </div>
+      <div class="glass ai-card" style="text-align:center;">
+        <h4>Savings Score</h4>
+        <div class="score-circle">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
+            <circle class="score-anim" cx="55" cy="55" r="48" fill="none" stroke="${scoreColor(r.savingsScore)}" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="301.6" stroke-dashoffset="301.6" data-target="${301.6 - (r.savingsScore/100)*301.6}"/>
+          </svg>
+          <div class="score-val" style="color:${scoreColor(r.savingsScore)}">${r.savingsScore}</div>
+        </div>
+        <p style="color:var(--text-muted);font-size:.85rem;">out of 100</p>
+      </div>
+      <div class="glass ai-card" style="grid-column:span 2;">
+        <h4><i class="fa-solid fa-file-lines"></i> Monthly Financial Summary</h4>
+        <p class="ai-text">${escapeHtml(r.monthlySummary)}</p>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-lightbulb"></i> Personalized Recommendations</h4>
+        <ul class="ai-list">${listItems(r.recommendations,'fa-lightbulb')}</ul>
+      </div>
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-piggy-bank"></i> Top 10 Ways To Save Money</h4>
+        <ul class="ai-list">${listItems(r.topSavingTips,'fa-coins')}</ul>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-scale-balanced"></i> Budget Optimization Plan</h4>
+        <p class="ai-text">${escapeHtml(r.budgetPlan)}</p>
+      </div>
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-scissors"></i> Expense Reduction Suggestions</h4>
+        <ul class="ai-list">${listItems(r.expenseReductions,'fa-scissors')}</ul>
+      </div>
+    </div>
+
+    <div class="ai-grid">
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-triangle-exclamation"></i> Future Spending Risk Analysis</h4>
+        <p class="ai-text">${escapeHtml(r.riskAnalysis)}</p>
+        ${r.overspendingCategories?.length ? `<div style="margin-top:12px;">${r.overspendingCategories.map(c=>`<span class="badge" style="background:rgba(239,68,68,.15);color:var(--danger);margin-right:6px;margin-bottom:6px;display:inline-block;"><i class="fa-solid fa-fire"></i> ${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="glass ai-card">
+        <h4><i class="fa-solid fa-chart-line"></i> Smart Investment Suggestions</h4>
+        <ul class="ai-list">${listItems(r.investmentSuggestions,'fa-arrow-trend-up')}</ul>
+      </div>
+    </div>
+
+    ${r.wastefulSpending?.length ? `
+    <div class="glass ai-card" style="margin-bottom:18px;">
+      <h4><i class="fa-solid fa-money-bill-trend-down"></i> Wasteful Spending & Unnecessary Subscriptions Detected</h4>
+      <ul class="ai-list">${listItems(r.wastefulSpending,'fa-circle-xmark')}</ul>
+    </div>` : ''}
+
+    <div class="glass ai-card">
+      <h4><i class="fa-solid fa-robot"></i> AI Generated Financial Report</h4>
+      <p class="ai-text">${escapeHtml(r.fullReport)}</p>
+    </div>
+  `;
+
+  // Animate score circles
+  setTimeout(() => {
+    document.querySelectorAll('.score-anim').forEach(circle => {
+      circle.style.strokeDashoffset = circle.getAttribute('data-target');
+    });
+  }, 100);
+}
+
+/* ============================================================
+   AI CHAT ASSISTANT
+============================================================ */
+function sendChatSuggestion(text){
+  document.getElementById('chatInput').value = text;
+  sendChatMessage();
+}
+
+async function sendChatMessage(){
+  const input = document.getElementById('chatInput');
+  const message = input.value.trim();
+  if(!message) return;
+
+  const apiKey = getGeminiKey();
+  if(!apiKey){
+    showToast('Please add your Gemini API key in Settings first','error');
+    navTo('settings');
+    return;
+  }
+
+  const messagesDiv = document.getElementById('chatMessages');
+  appendChatMessage(message, 'user');
+  input.value = '';
+
+  const typingId = 'typing-' + Date.now();
+  const typingEl = document.createElement('div');
+  typingEl.className = 'msg bot';
+  typingEl.id = typingId;
+  typingEl.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+  messagesDiv.appendChild(typingEl);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  const ctx = buildFinancialContext();
+  const prompt = `You are a friendly, knowledgeable AI Financial Assistant inside a personal finance app called PATEL'S Intelligent Expense & Financial Advisor. Answer the user's question based on their financial data below. Be conversational, concise (max 5-6 sentences), use ₹ for amounts, and give specific actionable numbers when possible.
+
+User's Financial Data:
+Total Income: ₹${ctx.summary.totalIncome}
+Total Expenses: ₹${ctx.summary.totalExpense}
+Balance: ₹${ctx.summary.balance}
+Savings Rate: ${ctx.summary.savingsRate}%
+This Week's Spending: ₹${ctx.summary.weeklySpend}
+This Month's Spending: ₹${ctx.summary.monthlySpend}
+Expense Breakdown by Category: ${JSON.stringify(ctx.summary.expenseByCategory)}
+Recent Income: ${JSON.stringify(ctx.incomes.slice(-20).map(i=>({source:i.source,amount:i.amount,category:i.category,date:i.date})))}
+Recent Expenses: ${JSON.stringify(ctx.expenses.slice(-30).map(e=>({title:e.title,amount:e.amount,category:e.category,date:e.date})))}
+
+User's Question: "${message}"
+
+Respond directly to the user in plain text (no markdown formatting, no asterisks).`;
+
+  try{
+    const reply = await callGemini(prompt, false);
+    document.getElementById(typingId)?.remove();
+    appendChatMessage(reply.replace(/\*\*/g,'').replace(/\*/g,''), 'bot');
+  }catch(err){
+    document.getElementById(typingId)?.remove();
+    appendChatMessage(`⚠️ Error: ${err.message}`, 'bot');
+    showToast('Chat error: ' + err.message,'error');
+  }
+}
+
+function appendChatMessage(text, type){
+  const messagesDiv = document.getElementById('chatMessages');
+  const msg = document.createElement('div');
+  msg.className = `msg ${type}`;
+  msg.textContent = text;
+  messagesDiv.appendChild(msg);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+/* ============================================================
+   REPORTS - PDF GENERATION
+============================================================ */
+function downloadReport(type){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const incomes = getIncomes();
+  const expenses = getExpenses();
+  const now = new Date();
+
+  let periodIncomes, periodExpenses, title;
+
+  if(type === 'weekly'){
+    const weekAgo = new Date(); weekAgo.setDate(now.getDate()-7);
+    periodIncomes = incomes.filter(i => new Date(i.date) >= weekAgo);
+    periodExpenses = expenses.filter(e => new Date(e.date) >= weekAgo);
+    title = 'Weekly Financial Report';
+  } else if(type === 'monthly'){
+    periodIncomes = incomes.filter(i => { const d=new Date(i.date); return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); });
+    periodExpenses = expenses.filter(e => { const d=new Date(e.date); return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); });
+    title = 'Monthly Financial Report';
+  } else {
+    periodIncomes = incomes;
+    periodExpenses = expenses;
+    title = 'AI Financial Report';
+    if(!lastAIResult){ showToast('Please run AI Analysis first','warning'); return; }
+  }
+
+  const totalIncome = periodIncomes.reduce((s,i)=>s+i.amount,0);
+  const totalExpense = periodExpenses.reduce((s,i)=>s+i.amount,0);
+  const savings = totalIncome - totalExpense;
+
+  const catTotals = {};
+  periodExpenses.forEach(e => { catTotals[e.category] = (catTotals[e.category]||0)+e.amount; });
+  let highestCat = 'N/A', highestVal = 0;
+  for(const [cat,val] of Object.entries(catTotals)){ if(val>highestVal){ highestVal=val; highestCat=cat; } }
+
+  // Header
+  doc.setFillColor(99,102,241);
+  doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(18);
+  doc.setFont('helvetica','bold');
+  doc.text("PATEL'S Intelligent Expense & Financial Advisor", 14, 14);
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  doc.text('AI-Powered Personal Finance Dashboard', 14, 22);
+
+  doc.setTextColor(30,30,30);
+  doc.setFontSize(15);
+  doc.setFont('helvetica','bold');
+  doc.text(title, 14, 42);
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  doc.text(`Generated for: ${currentUser.name} (${currentUser.email})`, 14, 49);
+  doc.text(`Date: ${now.toLocaleDateString('en-IN')}`, 14, 55);
+
+  let y = 68;
+  doc.setFontSize(13);
+  doc.setFont('helvetica','bold');
+  doc.text('Financial Summary', 14, y); y += 8;
+  doc.setFontSize(11);
+  doc.setFont('helvetica','normal');
+
+  const summaryRows = [
+    ['Total Income', `Rs. ${formatNum(totalIncome)}`],
+    ['Total Expenses', `Rs. ${formatNum(totalExpense)}`],
+    ['Savings / Balance', `Rs. ${formatNum(savings)}`],
+    ['Highest Spending Category', `${highestCat} (Rs. ${formatNum(highestVal)})`],
+    ['Number of Income Records', `${periodIncomes.length}`],
+    ['Number of Expense Records', `${periodExpenses.length}`],
+  ];
+  summaryRows.forEach(row => {
+    doc.text(row[0], 14, y);
+    doc.text(row[1], 130, y);
+    y += 7;
+  });
+
+  y += 5;
+  doc.setFontSize(13);
+  doc.setFont('helvetica','bold');
+  doc.text('Expense Breakdown by Category', 14, y); y += 8;
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  if(Object.keys(catTotals).length === 0){
+    doc.text('No expense records in this period.', 14, y); y += 7;
+  } else {
+    Object.entries(catTotals).forEach(([cat,val]) => {
+      doc.text(`${cat}`, 14, y);
+      doc.text(`Rs. ${formatNum(val)}`, 130, y);
+      y += 6;
+      if(y > 270){ doc.addPage(); y = 20; }
+    });
+  }
+
+  // AI Report Section
+  if(type === 'ai' && lastAIResult){
+    y += 6;
+    if(y > 240){ doc.addPage(); y = 20; }
+    doc.setFontSize(13);
+    doc.setFont('helvetica','bold');
+    doc.text('AI Financial Health Scores', 14, y); y += 8;
+    doc.setFontSize(11);
+    doc.setFont('helvetica','normal');
+    doc.text(`Financial Health Score: ${lastAIResult.financialHealthScore} / 100`, 14, y); y += 7;
+    doc.text(`Savings Score: ${lastAIResult.savingsScore} / 100`, 14, y); y += 10;
+
+    y = addSection(doc, 'Monthly Summary', lastAIResult.monthlySummary, y);
+    y = addListSection(doc, 'Personalized Recommendations', lastAIResult.recommendations, y);
+    y = addListSection(doc, 'Top 10 Ways To Save Money', lastAIResult.topSavingTips, y);
+    y = addSection(doc, 'Budget Optimization Plan', lastAIResult.budgetPlan, y);
+    y = addListSection(doc, 'Expense Reduction Suggestions', lastAIResult.expenseReductions, y);
+    y = addSection(doc, 'Future Spending Risk Analysis', lastAIResult.riskAnalysis, y);
+    y = addListSection(doc, 'Smart Investment Suggestions', lastAIResult.investmentSuggestions, y);
+    if(lastAIResult.wastefulSpending?.length) y = addListSection(doc, 'Wasteful Spending Detected', lastAIResult.wastefulSpending, y);
+    y = addSection(doc, 'AI Generated Financial Report', lastAIResult.fullReport, y);
+  }
+
+  // Footer
+  const pageCount = doc.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(150,150,150);
+    doc.text('Developed By Bhagy Patel | PATEL\'S Intelligent Expense & Financial Advisor', 14, 290);
+  }
+
+  doc.save(`${title.replace(/\s/g,'_')}_${now.toISOString().split('T')[0]}.pdf`);
+  showToast(`${title} downloaded!`,'success');
+}
+
+function addSection(doc, heading, text, y){
+  if(y > 260){ doc.addPage(); y = 20; }
+  doc.setFontSize(12);
+  doc.setFont('helvetica','bold');
+  doc.text(heading, 14, y); y += 7;
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  const lines = doc.splitTextToSize(text || 'N/A', 180);
+  lines.forEach(line => {
+    if(y > 280){ doc.addPage(); y = 20; }
+    doc.text(line, 14, y); y += 5.5;
+  });
+  return y + 5;
+}
+
+function addListSection(doc, heading, items, y){
+  if(y > 260){ doc.addPage(); y = 20; }
+  doc.setFontSize(12);
+  doc.setFont('helvetica','bold');
+  doc.text(heading, 14, y); y += 7;
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  (items||[]).forEach((item, idx) => {
+    const lines = doc.splitTextToSize(`${idx+1}. ${item}`, 178);
+    lines.forEach(line => {
+      if(y > 280){ doc.addPage(); y = 20; }
+      doc.text(line, 14, y); y += 5.5;
+    });
+  });
+  return y + 5;
+}
+function addWrappedSection(){ /* unused placeholder, kept for compatibility */ }
+
+</script>
+</body>
+</html>
